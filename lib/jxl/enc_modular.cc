@@ -237,7 +237,7 @@ Status float_to_int(const float* const row_in, pixel_type* const row_out,
 constexpr size_t kNumCutoffs = 33;
 constexpr int32_t kCutoffLim = 500;
 constexpr int32_t kCutoffLookupSize = kCutoffLim * 2 + 1;
-std::array<uint8_t, kCutoffLookupSize> MakeCutoffLookup() {
+constexpr std::array<uint8_t, kCutoffLookupSize> MakeCutoffLookup() {
   std::array<uint8_t, kCutoffLookupSize> result{};
   std::array<int32_t, kNumCutoffs> cutoffs = {
       -kCutoffLim, -392, -255, -191, -127, -95, -63, -47, -31, -23, -15,
@@ -258,7 +258,7 @@ float EstimateWPCost(const Image& img, size_t i) {
   size_t extra_bits = 0;
   float histo_cost = 0;
   HybridUintConfig config;
-  static std::array<uint8_t, kCutoffLookupSize> kCutoffLookup =
+  static constexpr std::array<uint8_t, kCutoffLookupSize> kCutoffLookup =
       MakeCutoffLookup();
   constexpr size_t nc = kNumCutoffs + 1;
   Histogram histo[nc] = {};

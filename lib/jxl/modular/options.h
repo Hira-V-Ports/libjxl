@@ -118,9 +118,11 @@ struct ModularOptions {
 
   ModularOptions() {
     // GCC has complaints about inline vector initialization; do it manually.
-    static const std::vector<uint32_t> kDefaultSplittingHeuristicsProperties = {
+    static constexpr uint32_t kDefaultSplittingHeuristicsProperties[] = {
         0, 1, 15, 9, 10, 11, 12, 13};
-    splitting_heuristics_properties = kDefaultSplittingHeuristicsProperties;
+    splitting_heuristics_properties.assign(
+        std::begin(kDefaultSplittingHeuristicsProperties),
+        std::end(kDefaultSplittingHeuristicsProperties));
   }
 };
 

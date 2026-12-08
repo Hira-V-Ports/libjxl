@@ -16,6 +16,7 @@
 #include <hwy/base.h>  // kMaxVectorSize
 
 #include "lib/jxl/base/common.h"
+#include "lib/jxl/base/process_local.h"
 #include "lib/jxl/base/status.h"
 #include "lib/jxl/simd_util.h"
 
@@ -127,7 +128,7 @@ AlignedMemory::AlignedMemory(JxlMemoryManager* memory_manager, void* allocation,
   // Congruence to `offset` (mod kAlias) reduces cache conflicts and load/store
   // stalls, especially with large allocations that would otherwise have similar
   // alignments.
-  static std::atomic<uint32_t> next_group{0};
+  JXL_PROCESS_STATIC(std::atomic<uint32_t>, next_group, 0);
   size_t group =
       static_cast<size_t>(next_group.fetch_add(1, std::memory_order_relaxed));
   group &= (memory_manager_internal::kNumAlignmentGroups - 1);

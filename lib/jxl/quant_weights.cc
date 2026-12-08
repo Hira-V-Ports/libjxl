@@ -849,7 +849,7 @@ struct DequantMatricesLibraryDef {
         }});
   }
   // AFV
-  static QuantEncodingInternal AFV0() {
+  static constexpr QuantEncodingInternal AFV0() {
     return QuantEncodingInternal::AFV(DCT4X8().dct_params, DCT4X4().dct_params,
                                       {{{{
                                             // 4x4/4x8 DC tendency.
@@ -896,7 +896,7 @@ struct DequantMatricesLibraryDef {
   }
 
   // DCT64
-  static QuantEncodingInternal DCT64X64() {
+  static constexpr QuantEncodingInternal DCT64X64() {
     return QuantEncodingInternal::DCT(
         DctQuantWeightParams({{{{
                                    V(0.9 * 26629.073922049845),
@@ -932,7 +932,7 @@ struct DequantMatricesLibraryDef {
   }
 
   // DCT64X32
-  static QuantEncodingInternal DCT32X64() {
+  static constexpr QuantEncodingInternal DCT32X64() {
     return QuantEncodingInternal::DCT(
         DctQuantWeightParams({{{{
                                    V(0.65 * 23629.073922049845),
@@ -967,7 +967,7 @@ struct DequantMatricesLibraryDef {
                              8));
   }
   // DCT128X128
-  static QuantEncodingInternal DCT128X128() {
+  static constexpr QuantEncodingInternal DCT128X128() {
     return QuantEncodingInternal::DCT(
         DctQuantWeightParams({{{{
                                    V(1.8 * 26629.073922049845),
@@ -1003,7 +1003,7 @@ struct DequantMatricesLibraryDef {
   }
 
   // DCT128X64
-  static QuantEncodingInternal DCT64X128() {
+  static constexpr QuantEncodingInternal DCT64X128() {
     return QuantEncodingInternal::DCT(
         DctQuantWeightParams({{{{
                                    V(1.3 * 23629.073922049845),
@@ -1038,7 +1038,7 @@ struct DequantMatricesLibraryDef {
                              8));
   }
   // DCT256X256
-  static QuantEncodingInternal DCT256X256() {
+  static constexpr QuantEncodingInternal DCT256X256() {
     return QuantEncodingInternal::DCT(
         DctQuantWeightParams({{{{
                                    V(3.6 * 26629.073922049845),
@@ -1074,7 +1074,7 @@ struct DequantMatricesLibraryDef {
   }
 
   // DCT256X128
-  static QuantEncodingInternal DCT128X256() {
+  static constexpr QuantEncodingInternal DCT128X256() {
     return QuantEncodingInternal::DCT(
         DctQuantWeightParams({{{{
                                    V(2.6 * 23629.073922049845),
@@ -1111,7 +1111,7 @@ struct DequantMatricesLibraryDef {
 };
 }  // namespace
 
-DequantMatrices::DequantLibraryInternal DequantMatrices::LibraryInit() {
+constexpr DequantMatrices::DequantLibraryInternal DequantMatrices::LibraryInit() {
   static_assert(kNumQuantTables == 17,
                 "Update this function when adding new quantization kinds.");
   static_assert(kNumPredefinedTables == 1,
@@ -1176,7 +1176,7 @@ DequantMatrices::DequantLibraryInternal DequantMatrices::LibraryInit() {
 }
 
 const QuantEncoding* DequantMatrices::Library() {
-  static const DequantMatrices::DequantLibraryInternal kDequantLibrary =
+  static constexpr DequantMatrices::DequantLibraryInternal kDequantLibrary =
       DequantMatrices::LibraryInit();
   // Downcast the result to a const QuantEncoding* from QuantEncodingInternal*
   // since the subclass (QuantEncoding) doesn't add any new members and users

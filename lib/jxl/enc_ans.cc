@@ -22,6 +22,7 @@
 #include "lib/jxl/base/bits.h"
 #include "lib/jxl/base/common.h"
 #include "lib/jxl/base/compiler_specific.h"
+#include "lib/jxl/base/process_local.h"
 #include "lib/jxl/base/status.h"
 #include "lib/jxl/common.h"
 #include "lib/jxl/dec_ans.h"
@@ -357,9 +358,10 @@ class ANSEncodingHistogram {
 
   // Fixed-point log2 LUT for values of [0,4096]
   using Lg2LUT = std::array<uint32_t, ANS_TAB_SIZE + 1>;
-  static const Lg2LUT lg2;
+  static const Lg2LUT& Lg2();
 
   float EstimateDataBits(const Histogram& histo) {
+    const Lg2LUT& lg2 = Lg2();
     int64_t sum = 0;
     for (size_t i = 0; i < alphabet_size_; ++i) {
       // += histogram[i] * -log(counts[i]/total_counts)
@@ -370,7 +372,7 @@ class ANSEncodingHistogram {
 
   static float EstimateDataBitsFlat(const Histogram& histo) {
     size_t len = histo.alphabet_size();
-    int64_t flat_bits = int64_t{lg2[len]} * ANS_LOG_TAB_SIZE;
+    int64_t flat_bits = int64_t{Lg2()[len]} * ANS_LOG_TAB_SIZE;
     return ldexpf(histo.total_count * flat_bits, -31);
   }
 
@@ -392,7 +394,7 @@ class ANSEncodingHistogram {
     CountsArray array;
     CountsIndex index;
   };
-  static const AllowedCounts allowed_counts;
+  static const AllowedCounts& Allowed();
 
   // Returns the difference between largest count that can be represented and is
   // smaller than "count" and smallest representable count larger than "count".
@@ -416,6 +418,8 @@ class ANSEncodingHistogram {
   bool RebalanceHistogram(const Histogram& histo) {
     constexpr ANSHistBin table_size = ANS_TAB_SIZE;
     uint32_t shift = method_ - 1;
+    const Lg2LUT& lg2 = Lg2();
+    const AllowedCounts& allowed_counts = Allowed();
 
     struct EntropyDelta {
       ANSHistBin freq;   // initial count
@@ -569,16 +573,20 @@ class ANSEncodingHistogram {
 
 using AEH = ANSEncodingHistogram;
 
-const AEH::Lg2LUT AEH::lg2 = [] {
+const AEH::Lg2LUT& AEH::Lg2() {
+  JXL_PROCESS_STATIC(const Lg2LUT, lg2, [] {
   Lg2LUT lg2;
   lg2[0] = 0;  // for entropy calculations it is OK
   for (size_t i = 1; i < lg2.size(); ++i) {
     lg2[i] = round(ldexp(log2(i) / ANS_LOG_TAB_SIZE, 31));
   }
   return lg2;
-}();
+  }());
+  return lg2;
+}
 
-const AEH::AllowedCounts AEH::allowed_counts = [] {
+const AEH::AllowedCounts& AEH::Allowed() {
+  JXL_PROCESS_STATIC(const AllowedCounts, allowed_counts, [] {
   auto result = std::make_unique<AllowedCounts>();
 
   for (uint32_t shift = 0; shift < result->array.size(); ++shift) {
@@ -612,7 +620,9 @@ const AEH::AllowedCounts AEH::allowed_counts = [] {
   }
 
   return *result;
-}();
+  }());
+  return allowed_counts;
+}
 
 }  // namespace
 

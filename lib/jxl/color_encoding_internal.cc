@@ -14,6 +14,7 @@
 #include <vector>
 
 #include "lib/jxl/base/compiler_specific.h"
+#include "lib/jxl/base/process_local.h"
 #include "lib/jxl/base/status.h"
 #include "lib/jxl/cms/color_encoding_cms.h"
 #include "lib/jxl/cms/jxl_cms_internal.h"
@@ -57,13 +58,13 @@ std::array<ColorEncoding, 2> ColorEncoding::CreateC2(Primaries pr,
 }
 
 const ColorEncoding& ColorEncoding::SRGB(bool is_gray) {
-  static std::array<ColorEncoding, 2> c2 =
-      CreateC2(Primaries::kSRGB, TransferFunction::kSRGB);
+  using C2 = std::array<ColorEncoding, 2>;
+  JXL_PROCESS_STATIC(C2, c2, CreateC2(Primaries::kSRGB, TransferFunction::kSRGB));
   return c2[is_gray ? 1 : 0];
 }
 const ColorEncoding& ColorEncoding::LinearSRGB(bool is_gray) {
-  static std::array<ColorEncoding, 2> c2 =
-      CreateC2(Primaries::kSRGB, TransferFunction::kLinear);
+  using C2 = std::array<ColorEncoding, 2>;
+  JXL_PROCESS_STATIC(C2, c2, CreateC2(Primaries::kSRGB, TransferFunction::kLinear));
   return c2[is_gray ? 1 : 0];
 }
 

@@ -191,8 +191,8 @@ const size_t kMaxCCSize = 1000;
 // of the component
 bool ExtractComponent(const Rect& rect, ImageF* img, std::vector<Pixel>* pixels,
                       const Pixel& seed, double threshold) {
-  static const std::vector<Pixel> neighbors{{1, -1}, {1, 0},   {1, 1},  {0, -1},
-                                            {0, 1},  {-1, -1}, {-1, 1}, {1, 0}};
+  static constexpr Pixel neighbors[] = {{1, -1}, {1, 0},   {1, 1},  {0, -1},
+                                         {0, 1},  {-1, -1}, {-1, 1}, {1, 0}};
   std::vector<Pixel> q{seed};
   while (!q.empty()) {
     Pixel current = q.back();

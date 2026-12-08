@@ -290,7 +290,10 @@ struct DCT1D {
                   float* JXL_RESTRICT tmp) {
 #if HWY_HAVE_SCALABLE
     using F = void (*)(const FromBlock&, const ToBlock&, float* JXL_RESTRICT);
-    static F f = []() -> F {
+    // Chosen at each call, not kept: a static here is writable state (a
+    // library shared between processes must have none), and the vector
+    // length is a process's own (one pinned to other harts sees another).
+    const F f = []() -> F {
       size_t L = Lanes(HWY_FULL(float)());
       if (L >= 128) return DCT1DCapped<N, M, 128>::Process;
       if (L == 64) return DCT1DCapped<N, M, 64>::Process;
@@ -330,7 +333,10 @@ struct IDCT1D {
                   float* JXL_RESTRICT tmp) {
 #if HWY_HAVE_SCALABLE
     using F = void (*)(const FromBlock&, const ToBlock&, float* JXL_RESTRICT);
-    static F f = []() -> F {
+    // Chosen at each call, not kept: a static here is writable state (a
+    // library shared between processes must have none), and the vector
+    // length is a process's own (one pinned to other harts sees another).
+    const F f = []() -> F {
       size_t L = Lanes(HWY_FULL(float)());
       if (L >= 128) return IDCT1DCapped<N, M, 128>::Process;
       if (L == 64) return IDCT1DCapped<N, M, 64>::Process;
