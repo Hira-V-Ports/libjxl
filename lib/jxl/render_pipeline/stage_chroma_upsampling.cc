@@ -38,8 +38,13 @@ class HorizontalChromaUpsamplingStage : public RenderPipelineStage {
                     size_t xextra_left, size_t xextra_right, size_t xsize,
                     size_t xpos, size_t ypos, size_t thread_id) const final {
     HWY_FULL(float) df;
-    ptrdiff_t x_start =
-        -static_cast<ptrdiff_t>(RoundUpTo(xextra_left, Lanes(df)));
+    // Starting at a whole vector keeps the stores aligned, but the output is
+    // twice as wide as the input: it must stay within the output row's
+    // kRenderPipelineXOffset floats of padding. With vectors of more than 16
+    // floats (RVV, SVE), start at the first pixel needed instead.
+    size_t x_extra = RoundUpTo(xextra_left, Lanes(df));
+    if (2 * x_extra > kRenderPipelineXOffset) x_extra = xextra_left;
+    ptrdiff_t x_start = -static_cast<ptrdiff_t>(x_extra);
     ptrdiff_t x_end = static_cast<ptrdiff_t>(xsize + xextra_right);
 
     auto threefour = Set(df, 0.75f);
