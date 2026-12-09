@@ -42,6 +42,14 @@ HWY_INLINE Vec<DF> Concat4(const DF df, V v0, V v1, V v2, V v3) {
 
 #endif
 
+// The fixed-size branches below rely on InterleaveLower/InterleaveUpper, which
+// work within each 128-bit block, and pick a recipe for the number of blocks
+// from HWY_CAP_GE256/HWY_CAP_GE512. Scalable targets (RVV, SVE) have neither
+// capability flag set, but their vectors can hold any number of blocks, known
+// only at runtime: the 128-bit recipe would scramble every block after the
+// first (e.g. RVV with VLEN >= 256). They use Highway's own interleaved stores
+// (and whole-vector interleaves for the 8-way case) instead.
+
 // Stores v0[0], v1[0], v0[1], v1[1], ... to mem, in this order. Mem must be
 // aligned.
 template <class DF, class V, typename T>
@@ -50,6 +58,8 @@ void StoreInterleaved(const DF df, V v0, V v1, T* mem) {
 #if HWY_TARGET == HWY_SCALAR
   Store(v0, df, mem);
   Store(v1, df, mem + 1);
+#elif HWY_HAVE_SCALABLE
+  hwy::HWY_NAMESPACE::StoreInterleaved2(v0, v1, df, mem);
 #elif !HWY_CAP_GE256
   Store(InterleaveLower(df, v0, v1), df, mem);
   Store(InterleaveUpper(df, v0, v1), df, mem + Lanes(df));
@@ -84,6 +94,8 @@ void StoreInterleaved(const DF df, V v0, V v1, V v2, V v3, T* mem) {
   Store(v1, df, mem + 1);
   Store(v2, df, mem + 2);
   Store(v3, df, mem + 3);
+#elif HWY_HAVE_SCALABLE
+  hwy::HWY_NAMESPACE::StoreInterleaved4(v0, v1, v2, v3, df, mem);
 #elif !HWY_CAP_GE256
   auto t0 = InterleaveLower(df, v0, v2);
   auto t1 = InterleaveLower(df, v1, v3);
@@ -148,6 +160,21 @@ void StoreInterleaved(const DF df, V v0, V v1, V v2, V v3, V v4, V v5, V v6,
   Store(v5, df, mem + 5);
   Store(v6, df, mem + 6);
   Store(v7, df, mem + 7);
+#elif HWY_HAVE_SCALABLE
+  // Highway has no 8-way store. The lower halves of v0..v7 make the first
+  // 4*Lanes outputs: interleaving v[j] with v[j+4] (whole vectors) puts them
+  // in the order a 4-way interleave of those pairs stores; the same for the
+  // upper halves.
+  namespace hn = hwy::HWY_NAMESPACE;
+  hn::StoreInterleaved4(hn::InterleaveWholeLower(df, v0, v4),
+                        hn::InterleaveWholeLower(df, v1, v5),
+                        hn::InterleaveWholeLower(df, v2, v6),
+                        hn::InterleaveWholeLower(df, v3, v7), df, mem);
+  hn::StoreInterleaved4(hn::InterleaveWholeUpper(df, v0, v4),
+                        hn::InterleaveWholeUpper(df, v1, v5),
+                        hn::InterleaveWholeUpper(df, v2, v6),
+                        hn::InterleaveWholeUpper(df, v3, v7), df,
+                        mem + 4 * Lanes(df));
 #elif !HWY_CAP_GE256
   auto t0 = InterleaveLower(df, v0, v4);
   auto t1 = InterleaveLower(df, v1, v5);
