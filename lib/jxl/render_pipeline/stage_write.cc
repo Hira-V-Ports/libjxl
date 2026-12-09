@@ -43,15 +43,20 @@ namespace HWY_NAMESPACE {
 
 // These templates are not found via ADL.
 using hwy::HWY_NAMESPACE::Add;
+using hwy::HWY_NAMESPACE::And;
 using hwy::HWY_NAMESPACE::Clamp;
 using hwy::HWY_NAMESPACE::Div;
+using hwy::HWY_NAMESPACE::GatherIndex;
+using hwy::HWY_NAMESPACE::Iota;
 using hwy::HWY_NAMESPACE::Max;
+using hwy::HWY_NAMESPACE::MaxLanes;
 using hwy::HWY_NAMESPACE::Mul;
 using hwy::HWY_NAMESPACE::NearestInt;
 using hwy::HWY_NAMESPACE::Or;
 using hwy::HWY_NAMESPACE::Rebind;
 using hwy::HWY_NAMESPACE::RebindToSigned;
 using hwy::HWY_NAMESPACE::RebindToUnsigned;
+using hwy::HWY_NAMESPACE::Set;
 using hwy::HWY_NAMESPACE::ShiftLeftSame;
 using hwy::HWY_NAMESPACE::ShiftRightSame;
 using hwy::HWY_NAMESPACE::VFromD;
@@ -60,6 +65,7 @@ using hwy::HWY_NAMESPACE::VFromD;
 // https://momentsingraphics.de/BlueNoise.html#Downloads scaled to have
 // an average of 0 and be fully contained in (0.49219 to -0.49219).
 // Rows are padded to 48 (32 + 16) to allow SIMD to wrap around horizontally
+// (for vectors of up to 16 floats; MakeUnsigned gathers for wider ones)
 const float kDither[48 * 32] = {
     -0.26057, 0.32619, 0.21039, -0.03281, -0.10616, 0.16792, 0.43042, -0.48061,
     -0.00965, -0.31075, 0.24899, -0.35322, -0.02509, -0.25285, 0.02895, 0.10230,
@@ -276,7 +282,16 @@ VFromD<Rebind<T, DF>> MakeUnsigned(VFromD<DF> v, size_t x0, size_t y0,
     size_t x_off = (x0 + c * 23) % 32;
     size_t y_off = (y0 + c * 13) % 32;
     size_t pos = y_off * 48 + x_off;
-    auto dither = LoadU(DF(), kDither + pos);
+    VFromD<DF> dither;
+    if (MaxLanes(DF()) <= 16 || Lanes(DF()) <= 16) {
+      dither = LoadU(DF(), kDither + pos);
+    } else {
+      // Wider vectors (RVV, SVE) run past the row's 16 padding columns (and
+      // past the table, on its last row): wrap around within the row.
+      const RebindToSigned<DF> di;
+      const auto x = And(Iota(di, static_cast<int32_t>(x_off)), Set(di, 31));
+      dither = GatherIndex(DF(), kDither + y_off * 48, x);
+    }
     v = Add(v, dither);
   }
   v = Clamp(Zero(DF()), v, mul);
