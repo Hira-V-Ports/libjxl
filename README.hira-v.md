@@ -46,6 +46,11 @@ the object lives there, made by the same initializer, one per process. Hira-V de
 brotli's one non-const table (`kCmdHistoSeed`, only read) is moved to read-only data by Hira-V's build (objcopy), not
 here. Hira-V's `tools/hvlink --pure` checks both libraries on every build.
 
+**Vectors**: `hirav/include/hwy/highway.h` (ahead of Highway's own on the include path) caps libjxl's full vectors
+at `HWY_FULL_MAX_BYTES` when it is defined (Hira-V's RVV builds: 16): with wider ones libjxl 0.13 decodes JPEG
+reconstructions and lossless pictures wrongly on RVV at VLEN 256 and up (a kernel of the same Highway ops alone is
+right, and Highway 1.4.0 does no better).
+
 Nothing else of upstream's is changed; every change is in `lib/`, and each could go upstream as it is.
 
 ## A repository of its own
