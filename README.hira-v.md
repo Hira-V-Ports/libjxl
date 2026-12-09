@@ -46,10 +46,16 @@ the object lives there, made by the same initializer, one per process. Hira-V de
 brotli's one non-const table (`kCmdHistoSeed`, only read) is moved to read-only data by Hira-V's build (objcopy), not
 here. Hira-V's `tools/hvlink --pure` checks both libraries on every build.
 
-**Vectors**: `hirav/include/hwy/highway.h` (ahead of Highway's own on the include path) caps libjxl's full vectors
-at `HWY_FULL_MAX_BYTES` when it is defined (Hira-V's RVV builds: 16): with wider ones libjxl 0.13 decodes JPEG
-reconstructions and lossless pictures wrongly on RVV at VLEN 256 and up (a kernel of the same Highway ops alone is
-right, and Highway 1.4.0 does no better).
+**Vectors** (vector-length agnostic RVV, VLEN 128 to 1024; `hirav/UPSTREAM-wide-rvv.md` is the bug report): three fixes
+for Highway's scalable targets, where a vector is any number of 128-bit blocks, known only at run time --
+
+| libjxl's | Wrong with | Now |
+|---|---|---|
+| `StoreInterleaved` (`simd_util-inl.h`, 2-, 4- and 8-way): the shuffle recipe chosen by `HWY_CAP_GE256/512`, built from the per-block `InterleaveLower/Upper`; scalable targets got the one-block recipe | vectors over 128 bits (chroma upsampling, the upsampling stages, squeeze: JPEG reconstructions 149 levels off, lossless inexact) | Highway's `StoreInterleaved2/4` on scalable targets (8-way: whole-vector interleaves, then `StoreInterleaved4`) |
+| `MakeUnsigned`'s dither (`stage_write.cc`): one `LoadU` from a 32x32 table whose rows are padded to 48 (enough for 16 floats) | vectors over 512 bits (8-bit output a level off, up to 255 past the table's end) | gathered, the x offset wrapped at 32, for vectors over 16 floats |
+| `HorizontalChromaUpsamplingStage`'s start rounded down to a whole vector, the output twice that before the row (`stage_chroma_upsampling.cc`) | vectors over 512 bits with a later x border (64 floats written before a row with 32 of padding) | the rounding dropped where it would leave the padding |
+
+Until these, Hira-V's RVV builds capped libjxl's full vectors at 128 bits (a `hwy/highway.h` shim, now gone).
 
 Nothing else of upstream's is changed; every change is in `lib/`, and each could go upstream as it is.
 
