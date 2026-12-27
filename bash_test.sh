@@ -78,8 +78,9 @@ test_copyright() {
     if [ ! -e "$f" ]; then
       continue
     fi
-    if [[ "${f#third_party/}" == "$f" ]]; then
-      # $f is not in third_party/
+    if [[ "${f#third_party/}" == "$f" && "${f#hirav/}" == "$f" ]]; then
+      # $f is not in third_party/, nor in hirav/ (Hira-V's build files,
+      # MPL-2.0: README.hira-v.md)
       if ! head -n 10 "$f" |
           grep -F 'Copyright (c) the JPEG XL Project Authors.' >/dev/null ; then
         echo "$f: Missing Copyright blob near the top of the file." >&2

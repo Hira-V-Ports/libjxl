@@ -21,6 +21,7 @@ set(JPEGXL_INTERNAL_BASE_SOURCES
   jxl/base/os_macros.h
   jxl/base/override.h
   jxl/base/printf_macros.h
+  jxl/base/process_local.h
   jxl/base/random.h
   jxl/base/rational_polynomial-inl.h
   jxl/base/rect.h
