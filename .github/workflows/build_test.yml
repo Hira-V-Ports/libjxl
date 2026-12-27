@@ -72,8 +72,8 @@ jobs:
             disable_tests:
               # TODO(eustas): failing after #5058 (libgdk-pixbuf-xlib-2.0-dev)
               - pixbufloader_test_jxl
-          - name: coverage
-            skip_install: true
+          # hirav: no coverage build (it only feeds upstream's Codecov; its gcovr report step fails on the
+          # current runners after the tests pass, and the other builds run the same tests).
           # Build with support for decoding to JPEG bytes disabled. Produces a
           # smaller build if only decoding to pixels is needed.
           - name: release-nojpeg
